@@ -1,0 +1,109 @@
+﻿schema_version: 1
+run:
+  id: smoke-f-arms-siglip2l
+  overwrite: true
+seed:
+  base: 20261203
+  count: 1
+selection:
+- f_pixel_ft
+- f_roundtrip_ft
+- f_nmse_ft
+- f_mixed_ft
+selectors:
+  f_pixel_ft:
+    codec:
+    - siglip2l
+    seed:
+    - 20261203
+  f_roundtrip_ft:
+    codec:
+    - siglip2l
+    seed:
+    - 20261203
+  f_nmse_ft:
+    codec:
+    - siglip2l
+    seed:
+    - 20261203
+  f_mixed_ft:
+    codec:
+    - siglip2l
+    seed:
+    - 20261203
+paths:
+  runs: runs
+  artifacts: artifacts-smoke-f-arms-siglip2l
+  cache: cache
+  reports: reports
+  logs: logs
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+options:
+  strict_checks: false
+  require_gpu: true
+  min_free_gb: 10
+  hash_assets: false
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0
+  allow_dirty_git: true
+experiment_params:
+  f_pixel_ft:
+    data:
+      limit_clips: 256
+      dev_clips: 8
+    train:
+      micro_batch: 8
+      decode_chunk: 4
+      stage_steps: 1
+      log_every: 1
+      eval_every_groups: 100
+    sigma:
+      clips: 8
+  f_roundtrip_ft:
+    data:
+      limit_clips: 256
+      dev_clips: 8
+    train:
+      micro_batch: 8
+      decode_chunk: 4
+      stage_steps: 1
+      log_every: 1
+      eval_every_groups: 100
+    sigma:
+      clips: 8
+  f_nmse_ft:
+    data:
+      limit_clips: 256
+      dev_clips: 8
+    train:
+      micro_batch: 8
+      decode_chunk: 4
+      stage_steps: 1
+      log_every: 1
+      eval_every_groups: 100
+    sigma:
+      clips: 8
+  f_mixed_ft:
+    data:
+      limit_clips: 256
+      dev_clips: 8
+    train:
+      micro_batch: 8
+      decode_chunk: 4
+      stage_steps: 1
+      log_every: 1
+      eval_every_groups: 100
+    sigma:
+      clips: 8

@@ -1,0 +1,108 @@
+schema_version: 1
+run:
+  id: formal-a-handoff-d3d4
+  overwrite: false
+seed:
+  seeds: [20261203]
+selection:
+- handoff_p1_d3
+- handoff_p1_d4
+- handoff_p2_d4
+- handoff_p3_d3
+selectors:
+  handoff_p1_d3:
+    giver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    receiver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+  handoff_p1_d4:
+    giver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    receiver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+  handoff_p2_d4:
+    giver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    receiver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+  handoff_p3_d3:
+    giver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    receiver:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+paths:
+  runs: runs
+  artifacts: artifacts
+  cache: cache
+  reports: reports
+  logs: logs
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+options:
+  strict_checks: false
+  require_gpu: true
+  min_free_gb: 10
+  hash_assets: false
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0
+  allow_dirty_git: true
+experiment_params:
+  handoff_p1_d3: &handoff_params
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 8
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  handoff_p1_d4: *handoff_params
+  handoff_p2_d4: *handoff_params
+  handoff_p3_d3: *handoff_params

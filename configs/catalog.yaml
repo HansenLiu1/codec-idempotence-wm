@@ -1,0 +1,1334 @@
+﻿schema_version: 1
+
+# ---------------------------------------------------------------------------
+# External dependencies.  Paths use {ext.<name>} and are resolved from the
+# run file's external map (which in turn defaults to local paths / env vars).
+# ---------------------------------------------------------------------------
+assets:
+  clevrer.train.annotations:
+    kind: json_glob
+    path: "{ext.clevrer_root}/annotations/train/*/annotation_*.json"
+    min_items: 10000
+    sample: 3
+    expect: dict
+    required_keys: [scene_index, object_property, motion_trajectory]
+    description: CLEVRER train motion annotations
+  clevrer.train.videos:
+    kind: file_glob
+    path: "{ext.clevrer_root}/videos/train/*/video_*.mp4"
+    min_items: 10000
+    min_bytes_total: 1000000
+    description: CLEVRER train videos
+  clevrer.validation.annotations:
+    kind: json_glob
+    path: "{ext.clevrer_root}/annotations/validation/*/annotation_*.json"
+    min_items: 5000
+    sample: 3
+    expect: dict
+    required_keys: [scene_index, object_property, motion_trajectory]
+    description: CLEVRER validation motion annotations
+  clevrer.validation.videos:
+    kind: file_glob
+    path: "{ext.clevrer_root}/videos/validation/*/video_*.mp4"
+    min_items: 5000
+    min_bytes_total: 1000000
+    description: CLEVRER validation videos
+
+  audit.natural_videos:
+    kind: file
+    path: "{ext.natural_videos}"
+    min_bytes: 1000000
+    description: Natural-image frames for codec-floor auditing (.npz or video)
+
+  raev2.source:
+    kind: dir
+    path: "{ext.raev2_src}"
+    children: [stage1/rae.py]
+    description: RAEv2 source tree (pinned checkout)
+  raev2.decoder_config:
+    kind: dir
+    path: "{ext.raev2_decoder_config}"
+    children: [config.json]
+    description: RAEv2 ViT-XL decoder config
+
+  codec.dinov2s:
+    kind: dir
+    path: "{ext.assets}/RAE/raev2_dinov2s_k1_imagenet_codec"
+    children: [decoder.pt, stats.pt]
+  codec.dinov2s.decoder:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_dinov2s_k1_imagenet_codec/decoder.pt"
+    min_bytes: 100000000
+  codec.dinov2s.stats:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_dinov2s_k1_imagenet_codec/stats.pt"
+    min_bytes: 1000
+  codec.dinov3l:
+    kind: dir
+    path: "{ext.assets}/RAE/raev2_dinov3l_k1_imagenet_codec"
+    children: [decoder.pt, stats.pt]
+  codec.dinov3l.decoder:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_dinov3l_k1_imagenet_codec/decoder.pt"
+    min_bytes: 100000000
+  codec.dinov3l.stats:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_dinov3l_k1_imagenet_codec/stats.pt"
+    min_bytes: 1000
+  codec.siglip2l:
+    kind: dir
+    path: "{ext.assets}/RAE/raev2_siglip2l_k1_imagenet_codec"
+    children: [decoder.pt, stats.pt]
+  codec.siglip2l.decoder:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_siglip2l_k1_imagenet_codec/decoder.pt"
+    min_bytes: 100000000
+  codec.siglip2l.stats:
+    kind: torch_checkpoint
+    path: "{ext.assets}/RAE/raev2_siglip2l_k1_imagenet_codec/stats.pt"
+    min_bytes: 1000
+
+  dinov2.hub:
+    kind: dir
+    path: "{ext.dinov2_hub}"
+    children: [hubconf.py]
+  dinov2.weights:
+    kind: torch_checkpoint
+    path: "{ext.dinov2_weights}"
+    min_bytes: 10000000
+  dinov3.root:
+    kind: dir
+    path: "{ext.dinov3_root}"
+    children: [native, dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth]
+  dinov3.weights:
+    kind: torch_checkpoint
+    path: "{ext.dinov3_weights}"
+    min_bytes: 100000000
+  siglip2.hf_cache:
+    kind: dir
+    path: "{ext.siglip2_hf_cache}"
+    min_items: 1
+
+  perceptual.alexnet:
+    kind: torch_checkpoint
+    path: "{ext.alexnet_weights}"
+    min_bytes: 9000000
+    description: Frozen LPIPS v0.1 AlexNet trunk and calibration weights
+
+  pkg.torch:
+    kind: python_package
+    module: torch
+    distribution: torch
+    min_version: "2.6.0"
+  pkg.numpy:
+    kind: python_package
+    module: numpy
+    distribution: numpy
+    min_version: "2.0.0"
+  pkg.transformers:
+    kind: python_package
+    module: transformers
+    distribution: transformers
+    min_version: "4.57.0"
+  pkg.pillow:
+    kind: python_package
+    module: PIL
+    distribution: Pillow
+  pkg.opencv:
+    kind: python_package
+    module: cv2
+    distribution: opencv-python
+  pkg.scipy:
+    kind: python_package
+    module: scipy
+    distribution: scipy
+  pkg.yaml:
+    kind: python_package
+    module: yaml
+    distribution: PyYAML
+
+# ---------------------------------------------------------------------------
+# Artifacts produced by experiments.  Paths are relative to paths.runs.
+# Dimensions must be supplied by the producing experiment's job selector.
+# ---------------------------------------------------------------------------
+artifacts:
+  audit.codec.metrics:
+    path: "{artifacts}/audit/{codec}/metrics.json"
+    kind: json
+    dimensions: [codec]
+  f_nmse.final:
+    path: "{artifacts}/f_nmse/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f_nmse.metrics:
+    path: "{artifacts}/f_nmse/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f_nmse.record:
+    path: "{artifacts}/f_nmse/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.pixel.final:
+    path: "{artifacts}/f_pixel/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.pixel.metrics:
+    path: "{artifacts}/f_pixel/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.pixel.record:
+    path: "{artifacts}/f_pixel/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.pixel_ft.final:
+    path: "{artifacts}/f_pixel_ft/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.pixel_ft.metrics:
+    path: "{artifacts}/f_pixel_ft/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.pixel_ft.record:
+    path: "{artifacts}/f_pixel_ft/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.roundtrip.final:
+    path: "{artifacts}/f_roundtrip/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.roundtrip.metrics:
+    path: "{artifacts}/f_roundtrip/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.roundtrip.record:
+    path: "{artifacts}/f_roundtrip/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.roundtrip_ft.final:
+    path: "{artifacts}/f_roundtrip_ft/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.roundtrip_ft.metrics:
+    path: "{artifacts}/f_roundtrip_ft/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.roundtrip_ft.record:
+    path: "{artifacts}/f_roundtrip_ft/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.nmse_ft.final:
+    path: "{artifacts}/f_nmse_ft/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.nmse_ft.metrics:
+    path: "{artifacts}/f_nmse_ft/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.nmse_ft.record:
+    path: "{artifacts}/f_nmse_ft/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.mixed_ft.final:
+    path: "{artifacts}/f_mixed_ft/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  f.mixed_ft.metrics:
+    path: "{artifacts}/f_mixed_ft/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  f.mixed_ft.record:
+    path: "{artifacts}/f_mixed_ft/{codec}/seed-{seed}/run.json"
+    kind: json
+    dimensions: [codec, seed]
+  eval.single_step.metrics:
+    path: "{artifacts}/eval_single_step/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  rollout.latent.metrics:
+    path: "{artifacts}/rollout_latent/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  rollout.pixel.metrics:
+    path: "{artifacts}/rollout_pixel/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  decoder.recon.final:
+    path: "{artifacts}/decoder_recon/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  decoder.recon.metrics:
+    path: "{artifacts}/decoder_recon/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  decoder.idem.final:
+    path: "{artifacts}/decoder_idem/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  decoder.idem.metrics:
+    path: "{artifacts}/decoder_idem/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  decoder.perc.final:
+    path: "{artifacts}/decoder_perc/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  decoder.perc.metrics:
+    path: "{artifacts}/decoder_perc/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  decoder.perc_idem.final:
+    path: "{artifacts}/decoder_perc_idem/{codec}/seed-{seed}/final.pt"
+    kind: torch_checkpoint
+    dimensions: [codec, seed]
+    min_bytes: 1000000
+  decoder.perc_idem.metrics:
+    path: "{artifacts}/decoder_perc_idem/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+  handoff.p1.old.metrics:
+    path: "{artifacts}/handoff/p1_old/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p1.a0.metrics:
+    path: "{artifacts}/handoff/p1_a0/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p1.a1.metrics:
+    path: "{artifacts}/handoff/p1_a1/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p1.d3.metrics:
+    path: "{artifacts}/handoff/p1_d3/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p1.d4.metrics:
+    path: "{artifacts}/handoff/p1_d4/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p2.d4.metrics:
+    path: "{artifacts}/handoff/p2_d4/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p3.d3.metrics:
+    path: "{artifacts}/handoff/p3_d3/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p2.a1.metrics:
+    path: "{artifacts}/handoff/p2_a1/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  handoff.p3.a0.metrics:
+    path: "{artifacts}/handoff/p3_a0/{giver}__to__{receiver}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [giver, receiver, seed]
+  probe.roundtrip.metrics:
+    path: "{artifacts}/probe/roundtrip/{codec}/metrics.json"
+    kind: json
+    dimensions: [codec]
+  probe.optimize.metrics:
+    path: "{artifacts}/probe/optimize/{codec}/metrics.json"
+    kind: json
+    dimensions: [codec]
+  robustness.metrics:
+    path: "{artifacts}/robustness/{codec}/seed-{seed}/metrics.json"
+    kind: json
+    dimensions: [codec, seed]
+
+# ---------------------------------------------------------------------------
+# Experiments.  `requires` are checked before execution; `produces` are the
+# artifacts that must exist after a successful run.  `runner: null` means the
+# framework knows the experiment but no implementation exists yet.
+# ---------------------------------------------------------------------------
+experiments:
+  audit_codecs:
+    stage: 0
+    description: Audit natural-image and CLEVRER reconstruction floors per codec.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+    requires:
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: audit.natural_videos
+      - asset: codec.{codec}
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [audit.codec.metrics]
+    runner: ldclean.experiments.audit_codecs:run
+
+  f_nmse:
+    stage: 1
+    description: Train the NMSE latent predictor F for one codec and seed.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 12
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f_nmse.final, f_nmse.metrics, f_nmse.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_pixel:
+    stage: 1
+    description: Train F1, pixel L1 plus RAEV2 decoder-feature LPIPS, from scratch.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.pixel.final, f.pixel.metrics, f.pixel.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_pixel_ft:
+    stage: 1
+    description: Train F2, pixel L1 plus RAEV2 LPIPS, initialized from F0.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$codec", seed: "$seed"}
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.pixel_ft.final, f.pixel_ft.metrics, f.pixel_ft.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_roundtrip:
+    stage: 1
+    description: Train F3, roundtrip RAEV2 perceptual loss, from scratch.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.roundtrip.final, f.roundtrip.metrics, f.roundtrip.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_roundtrip_ft:
+    stage: 1
+    description: Train F4, roundtrip RAEV2 perceptual loss, initialized from F0.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$codec", seed: "$seed"}
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.roundtrip_ft.final, f.roundtrip_ft.metrics, f.roundtrip_ft.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_nmse_ft:
+    stage: 1
+    description: Train F5, NMSE-only fine-tune from F0 (compute control).
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$codec", seed: "$seed"}
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 12
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.nmse_ft.final, f.nmse_ft.metrics, f.nmse_ft.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  f_mixed_ft:
+    stage: 1
+    description: Train F6, NMSE plus pixel L1 plus RAEV2 LPIPS, from F0.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$codec", seed: "$seed"}
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: codec.{codec}.decoder
+      - asset: codec.{codec}.stats
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.pillow
+      - asset: pkg.opencv
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [f.mixed_ft.final, f.mixed_ft.metrics, f.mixed_ft.record]
+    runner: ldclean.experiments.f_nmse:run
+
+  eval_single_step:
+    stage: 2
+    description: Teacher-forced one-step evaluation on the validation set.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        match: same
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [eval.single_step.metrics]
+    runner: ldclean.experiments.eval_single_step:run
+
+  rollout_latent:
+    stage: 2
+    description: Five-step free rollout with direct latent write-back.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        match: same
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [rollout.latent.metrics]
+    runner: ldclean.experiments.rollout_latent:run
+
+  rollout_pixel:
+    stage: 2
+    description: Five-step pixel-feedback self rollout with the original decoder.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        match: same
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [rollout.pixel.metrics]
+    runner: ldclean.experiments.rollout_pixel:run
+
+  decoder_recon:
+    stage: 3
+    description: Fine-tune decoder G with reconstruction loss only (a0 control).
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - asset: pkg.pillow
+      - gpu_memory_gb: 12
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [decoder.recon.final, decoder.recon.metrics]
+    runner: ldclean.experiments.decoder_recon:run
+
+  decoder_idem:
+    stage: 3
+    description: Fine-tune decoder G with reconstruction plus idempotence (a1).
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - asset: pkg.pillow
+      - gpu_memory_gb: 12
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [decoder.idem.final, decoder.idem.metrics]
+    runner: ldclean.experiments.decoder_idem:run
+
+  decoder_perc:
+    stage: 3
+    description: Fine-tune G with L1 reconstruction plus frozen AlexNet LPIPS (D3).
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: perceptual.alexnet
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - asset: pkg.pillow
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [decoder.perc.final, decoder.perc.metrics]
+    runner: ldclean.experiments.decoder_perc:run
+
+  decoder_perc_idem:
+    stage: 3
+    description: Fine-tune G with L1, frozen AlexNet LPIPS and idempotence (D4).
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - asset: clevrer.train.annotations
+      - asset: clevrer.train.videos
+      - asset: codec.{codec}
+      - asset: perceptual.alexnet
+      - asset: raev2.source
+      - asset: raev2.decoder_config
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - asset: pkg.pillow
+      - gpu_memory_gb: 16
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [decoder.perc_idem.final, decoder.perc_idem.metrics]
+    runner: ldclean.experiments.decoder_perc_idem:run
+
+  handoff_p1_old:
+    stage: 4
+    description: Giver-only handoff, original decoders (baseline).
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p1.old.metrics]
+    runner: ldclean.experiments.handoff_p1_old:run
+
+  handoff_p1_a0:
+    stage: 4
+    description: Giver-only handoff with the giver's reconstruction-only decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.recon.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p1.a0.metrics]
+    runner: ldclean.experiments.handoff_p1_a0:run
+
+  handoff_p1_a1:
+    stage: 4
+    description: Giver-only handoff with the giver's idempotent decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.idem.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p1.a1.metrics]
+    runner: ldclean.experiments.handoff_p1_a1:run
+
+  handoff_p1_d3:
+    stage: 4
+    description: Giver-only handoff with the giver's D3 perceptual decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.perc.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p1.d3.metrics]
+    runner: ldclean.experiments.handoff_p1_d3:run
+
+  handoff_p1_d4:
+    stage: 4
+    description: Giver-only handoff with the giver's D4 perceptual+idempotent decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.perc_idem.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p1.d4.metrics]
+    runner: ldclean.experiments.handoff_p1_d4:run
+
+  handoff_p2_d4:
+    stage: 4
+    description: Full 3x3 handoff where every model uses its own D4 decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.perc_idem.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: decoder.perc_idem.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p2.d4.metrics]
+    runner: ldclean.experiments.handoff_p2_d4:run
+
+  handoff_p3_d3:
+    stage: 4
+    description: Full 3x3 handoff where every model uses its own D3 decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.perc.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: decoder.perc.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p3.d3.metrics]
+    runner: ldclean.experiments.handoff_p3_d3:run
+
+  handoff_p2_a1:
+    stage: 4
+    description: Full 3x3 handoff where every model uses its own idempotent decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.idem.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: decoder.idem.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p2.a1.metrics]
+    runner: ldclean.experiments.handoff_p2_a1:run
+
+  handoff_p3_a0:
+    stage: 4
+    description: Full 3x3 handoff where every model uses its own reconstruction decoder.
+    dimensions:
+      giver: [dinov2s, dinov3l, siglip2l]
+      receiver: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: f_nmse.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: f_nmse.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - artifact: decoder.recon.final
+        selector: {codec: "$giver", seed: "$seed"}
+      - artifact: decoder.recon.final
+        selector: {codec: "$receiver", seed: "$seed"}
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{giver}
+      - asset: codec.{receiver}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      giver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+      receiver:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [handoff.p3.a0.metrics]
+    runner: ldclean.experiments.handoff_p3_a0:run
+
+  probe_roundtrip:
+    stage: 2
+    description: Gradient geometry of the E-Q-G round-trip objective.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+    requires:
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [probe.roundtrip.metrics]
+    runner: ldclean.experiments.probe_roundtrip:run
+
+  probe_optimize:
+    stage: 2
+    description: Direct latent optimization through the pixel round trip.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+    requires:
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [probe.optimize.metrics]
+    runner: ldclean.experiments.probe_optimize:run
+
+  robustness:
+    stage: 4
+    description: Anti-shortcut and robustness checks for the idempotent decoder.
+    dimensions:
+      codec: [dinov2s, dinov3l, siglip2l]
+      seed: "$seeds"
+    requires:
+      - artifact: decoder.idem.final
+        match: same
+      - asset: clevrer.validation.annotations
+      - asset: clevrer.validation.videos
+      - asset: codec.{codec}
+      - asset: pkg.torch
+      - asset: pkg.numpy
+      - asset: pkg.transformers
+      - asset: pkg.opencv
+      - gpu_memory_gb: 8
+    requires_by:
+      codec:
+        dinov2s:
+          - asset: dinov2.hub
+          - asset: dinov2.weights
+        dinov3l:
+          - asset: dinov3.root
+          - asset: dinov3.weights
+        siglip2l:
+          - asset: siglip2.hf_cache
+    produces: [robustness.metrics]
+    runner: ldclean.experiments.robustness:run
+
+

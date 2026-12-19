@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Experiment outputs and local scratch directories
+/runs/
+/runs_*/
+/artifacts/
+/artifacts_*/
+/cache/
+/reports/
+/logs/
+/local_assets/
+*.log
+
+# External data and model weights (see docs/assets.md)
+/data/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.npy
+*.npz
+*.mp4
+*.avi
+*.mov
+*.h5
+*.hdf5
+*.zarr

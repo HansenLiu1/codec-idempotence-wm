@@ -1,0 +1,7 @@
+torch>=2.6.0
+numpy>=2.0.0
+transformers>=4.57.0
+Pillow
+opencv-python
+scipy
+PyYAML

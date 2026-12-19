@@ -1,0 +1,77 @@
+schema_version: 1
+run:
+  id: smoke-f0-siglip2l
+  overwrite: true
+seed:
+  base: 20261203
+  count: 1
+selection:
+- f_nmse
+selectors:
+  f_nmse:
+    codec:
+    - siglip2l
+    seed:
+    - 20261203
+paths:
+  runs: runs
+  artifacts: artifacts-smoke-f0-siglip2l
+  cache: cache
+  reports: reports
+  logs: logs
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+options:
+  strict_checks: false
+  require_gpu: true
+  min_free_gb: 10
+  hash_assets: false
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0
+  allow_dirty_git: true
+experiment_params:
+  f_nmse:
+    data:
+      stride: 4
+      size: 256
+      data_seed: 20261127
+      eval_seed: 20261128
+      sigma_seed: 20261128
+      dev_clips: 8
+      dev_offset: 0
+      limit_clips: 64
+      include_entry: false
+    model:
+      depth: 6
+      heads: 0
+      time_pos: false
+    train:
+      epochs: 1
+      batch: 32
+      stage_steps: 1
+      micro_batch: 32
+      lr: 0.0006
+      warmup_frac: 0.05
+      min_lr_frac: 0.0
+      weight_decay: 0.0
+      grad_clip: 1.0
+      encode_batch: 8
+      frame_batch: 32
+      threads: 8
+      device: cuda
+      log_every: 1
+      eval_every_groups: 1
+      eval_chunk: 16
+    sigma:
+      clips: 8

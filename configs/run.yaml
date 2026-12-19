@@ -1,0 +1,448 @@
+# Example launch configuration.
+#
+# This file only controls *this* launch: seeds, selected experiments, output
+# locations and external asset roots.  Experiment prerequisites live in
+# configs/catalog.yaml.  See docs/assets.md for the external asset layout.
+schema_version: 1
+
+run:
+  id: null            # null -> cr-<timestamp>-<pid>; set a name to reuse a run
+  overwrite: false
+
+# Three seeds are expanded into the `seed` dimension of every experiment that
+# declares `seed: "$seeds"`.
+seed:
+  base: 20261203
+  count: 3
+
+# Only train the three NMSE F predictors in this launch.  Evaluation jobs are
+# deliberately not selected; they can be added later without re-running F when
+# their artifact prerequisites exist.
+selection:
+  - f_nmse
+
+# Optional per-experiment dimension filters.  Remove the codec filter to train
+# all three codecs, or keep one codec for a cheaper smoke run.
+selectors:
+  f_nmse:
+    codec: [dinov2s, dinov3l, siglip2l]
+
+paths:
+  runs: runs
+  artifacts: artifacts
+  cache: cache
+  reports: reports
+  logs: logs
+
+# External dependency roots.  Environment variables win; the defaults point
+# at the recommended data/ layout under the repository root.
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+
+options:
+  strict_checks: false
+  require_gpu: false      # set true for GPU training/evaluation runs
+  min_free_gb: 10
+  hash_assets: false      # `python main.py --hash` hashes file assets once
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0             # 0 = no limit
+  allow_dirty_git: true
+
+# Per-experiment parameters.  These are free-form for the runner; the catalog
+# only owns prerequisites and output paths.
+experiment_params:
+  f_nmse:
+    data:
+      stride: 4
+      size: 256
+      data_seed: 20261127
+      eval_seed: 20261128
+      sigma_seed: 20261128
+      dev_clips: 256
+      dev_offset: 0
+      limit_clips: 0      # 0 = the full official train split
+      include_entry: false
+    model:
+      depth: 6
+      heads: 0            # 0 = channels // 64
+      time_pos: false
+    train:
+      epochs: 3
+      batch: 32
+      stage_steps: 50
+      micro_batch: 0      # 0 = batch
+      lr: 0.0006
+      warmup_frac: 0.05
+      min_lr_frac: 0.0
+      weight_decay: 0.0
+      grad_clip: 1.0
+      encode_batch: 8
+      frame_batch: 32
+      threads: 8
+      device: cuda
+      log_every: 10
+      eval_every_groups: 1
+      eval_chunk: 16
+    sigma:
+      clips: 256
+  eval_single_step:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 64
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  rollout_latent:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 32
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  rollout_pixel:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 32
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  probe_roundtrip:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 16
+      offset: 0
+      include_entry: false
+    common:
+      device: cuda
+      encode_batch: 8
+      frame_batch: 32
+      layers: [6, 12, 18, 24, 27]
+      weights: [0.1, 0.3, 0.3, 0.2, 0.1]
+      quantize: false
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+    probe:
+      reference: roundtrip
+      steps: [2.0, 8.0, 32.0]
+  probe_optimize:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 16
+      offset: 0
+      include_entry: false
+    common:
+      device: cuda
+      encode_batch: 8
+      frame_batch: 32
+      layers: [6, 12, 18, 24, 27]
+      weights: [0.1, 0.3, 0.3, 0.2, 0.1]
+      quantize: false
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+    optimize:
+      objective: pixel
+      steps: 50
+      lr: 0.01
+      chunk: 8
+
+  decoder_recon:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 0.0
+      device: cuda
+      eval_every: 50
+      eval_batch: 32
+      log_every: 10
+      fixed_clips: 64
+      fixed_steps: 10
+      max_steps: 0
+  decoder_idem:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 1.0
+      device: cuda
+      eval_every: 50
+      eval_batch: 32
+      log_every: 10
+      fixed_clips: 64
+      fixed_steps: 10
+      max_steps: 0
+
+  decoder_perc:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      micro_batch: 8
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 0.0
+      lpips_weight: 0.1
+      perceptual: alexnet
+      device: cuda
+      eval_every: 50
+      eval_batch: 32
+      log_every: 10
+      fixed_clips: 64
+      fixed_steps: 10
+      max_steps: 0
+
+  decoder_perc_idem:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      micro_batch: 8
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 1.0
+      lpips_weight: 0.1
+      perceptual: alexnet
+      device: cuda
+      eval_every: 50
+      eval_batch: 32
+      log_every: 10
+      fixed_clips: 64
+      fixed_steps: 10
+      max_steps: 0
+
+  handoff_p1_old:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  handoff_p1_a0:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  handoff_p1_a1:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  handoff_p2_a1:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  handoff_p3_a0:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      prefix: 1
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+
+  audit_codecs:
+    data:
+      clips: 64
+      select: 4
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      natural_frames: 64
+    eval:
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+  robustness:
+    data:
+      clips: 64
+      offset: 0
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      include_entry: false
+    eval:
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      jpeg_qualities: [90, 75, 50]
+      noise_sigmas: [0.01, 0.03, 0.05]
+      blur_kernels: [3, 5, 7]
+      quant_bits: [8, 6, 4]

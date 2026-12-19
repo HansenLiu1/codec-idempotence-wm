@@ -1,0 +1,201 @@
+schema_version: 1
+run:
+  id: formal-a-audit-stage2
+  overwrite: false
+seed:
+  base: 20261203
+  count: 3
+selection:
+- audit_codecs
+- eval_single_step
+- rollout_latent
+- rollout_pixel
+- probe_roundtrip
+- probe_optimize
+selectors:
+  audit_codecs:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+  eval_single_step:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+    - 20261204
+    - 20261205
+  rollout_latent:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+    - 20261204
+    - 20261205
+  rollout_pixel:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+    seed:
+    - 20261203
+    - 20261204
+    - 20261205
+  probe_roundtrip:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+  probe_optimize:
+    codec:
+    - dinov2s
+    - dinov3l
+    - siglip2l
+paths:
+  runs: runs
+  artifacts: artifacts
+  cache: cache
+  reports: reports
+  logs: logs
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+options:
+  strict_checks: false
+  require_gpu: true
+  min_free_gb: 10
+  hash_assets: false
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0
+  allow_dirty_git: true
+experiment_params:
+  audit_codecs:
+    data:
+      clips: 64
+      select: 4
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      natural_frames: 64
+    eval:
+      batch: 16
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+  eval_single_step:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 8
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  rollout_latent:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 8
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  rollout_pixel:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 256
+      offset: 0
+      include_entry: false
+    eval:
+      batch: 8
+      encode_batch: 8
+      frame_batch: 32
+      decode_chunk: 8
+      device: cuda
+      radius: 24
+      margin: 6
+      threshold: 0.08
+      min_area: 40
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+  probe_roundtrip:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 16
+      offset: 0
+      include_entry: false
+    common:
+      device: cuda
+      encode_batch: 8
+      frame_batch: 32
+      layers: [6, 12, 18, 24, 27]
+      weights: [0.1, 0.3, 0.3, 0.2, 0.1]
+      quantize: false
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+    probe:
+      reference: roundtrip
+      steps: [2.0, 8.0, 32.0]
+  probe_optimize:
+    data:
+      stride: 4
+      size: 256
+      eval_seed: 20261128
+      clips: 16
+      offset: 0
+      include_entry: false
+    common:
+      device: cuda
+      encode_batch: 8
+      frame_batch: 32
+      layers: [6, 12, 18, 24, 27]
+      weights: [0.1, 0.3, 0.3, 0.2, 0.1]
+      quantize: false
+      bootstrap_draws: 1000
+      bootstrap_seed: 0
+    optimize:
+      objective: pixel
+      steps: 50
+      lr: 0.01
+      chunk: 8

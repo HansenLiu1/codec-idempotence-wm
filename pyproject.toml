@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codec-idempotence-wm"
+version = "0.1.0"
+description = "Codec idempotence calibration for pixel-interfaced latent world models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "HansenLiu1" }]
+dependencies = [
+  "torch>=2.6.0",
+  "numpy>=2.0.0",
+  "transformers>=4.57.0",
+  "Pillow",
+  "opencv-python",
+  "scipy",
+  "PyYAML",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ldclean*"]

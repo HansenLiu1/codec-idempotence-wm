@@ -1,0 +1,159 @@
+schema_version: 1
+run:
+  id: smoke-d-arms-siglip2l
+  overwrite: true
+seed:
+  base: 20261203
+  count: 1
+selection:
+- decoder_recon
+- decoder_idem
+- decoder_perc
+- decoder_perc_idem
+selectors:
+  decoder_recon:
+    codec:
+    - siglip2l
+  decoder_idem:
+    codec:
+    - siglip2l
+  decoder_perc:
+    codec:
+    - siglip2l
+  decoder_perc_idem:
+    codec:
+    - siglip2l
+paths:
+  runs: runs
+  artifacts: artifacts-smoke-d-siglip2l
+  cache: cache
+  reports: reports
+  logs: logs
+external:
+  clevrer_root: "${CLEVRER_ROOT:-data/CLEVRER}"
+  assets: "${LATENTDYNAMICS_ASSETS:-data/assets}"
+  raev2_src: "{assets}/RAEv2/src"
+  raev2_decoder_config: "{assets}/RAEv2/configs/decoder/ViTXL"
+  dinov2_hub: "{assets}/DINOv2/hub"
+  dinov2_weights: "{assets}/DINOv2/dinov2_vits14_reg4_pretrain.pth"
+  dinov3_root: "{assets}/RAE/raev2_dinov3l_k7_general_codec"
+  dinov3_weights: "{dinov3_root}/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  siglip2_hf_cache: "{assets}/SigLIP2/hf_cache"
+  alexnet_weights: "${ALEXNET_LPIPS_WEIGHTS:-ldclean/training/weights/alexnet.pt}"
+  natural_videos: "${NATURAL_VIDEOS:-data/natural_frames.npz}"
+options:
+  strict_checks: false
+  require_gpu: true
+  min_free_gb: 10
+  hash_assets: false
+  stop_on_error: true
+  overwrite: false
+  max_jobs: 0
+  allow_dirty_git: true
+experiment_params:
+  decoder_recon:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 0.0
+      device: cuda
+      eval_every: 3
+      eval_batch: 32
+      log_every: 3
+      fixed_clips: 8
+      fixed_steps: 2
+      max_steps: 6
+  decoder_idem:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      micro_batch: 16
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 1.0
+      device: cuda
+      eval_every: 3
+      eval_batch: 32
+      log_every: 3
+      fixed_clips: 8
+      fixed_steps: 2
+      max_steps: 6
+  decoder_perc:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 0.0
+      lpips_weight: 0.1
+      perceptual: alexnet
+      device: cuda
+      eval_every: 3
+      eval_batch: 32
+      log_every: 3
+      fixed_clips: 8
+      fixed_steps: 2
+      max_steps: 6
+  decoder_perc_idem:
+    data:
+      train_clips: 1000
+      val_clips: 256
+      stride: 4
+      size: 256
+      train_seed: 20261127
+      val_seed: 20261128
+      encode_batch: 8
+      frame_batch: 16
+    train:
+      epochs: 3
+      batch: 32
+      micro_batch: 16
+      lr: 0.00003
+      warmup: 50
+      weight_decay: 0.01
+      grad_clip: 1.0
+      alpha: 1.0
+      lpips_weight: 0.1
+      perceptual: alexnet
+      device: cuda
+      eval_every: 3
+      eval_batch: 32
+      log_every: 3
+      fixed_clips: 8
+      fixed_steps: 2
+      max_steps: 6
